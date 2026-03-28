@@ -1,0 +1,526 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Time Wasted</title>
+  <style>
+    *,
+    *::before,
+    *::after {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    :root {
+      --bg: #ffffff;
+      --bg-secondary: #f5f5f3;
+      --text: #1a1a18;
+      --text-muted: #888780;
+      --border: rgba(0, 0, 0, 0.12);
+      --border-hover: rgba(0, 0, 0, 0.25);
+      --red: #E24B4A;
+      --red-light: #FCEBEB;
+      --radius: 8px;
+      --radius-lg: 12px;
+    }
+
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --bg: #1e1e1c;
+        --bg-secondary: #2a2a28;
+        --text: #f0ede6;
+        --text-muted: #888780;
+        --border: rgba(255, 255, 255, 0.12);
+        --border-hover: rgba(255, 255, 255, 0.25);
+        --red-light: #3a1a1a;
+      }
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      display: flex;
+      justify-content: center;
+      padding: 2rem 1rem;
+    }
+
+    #app {
+      width: 100%;
+      max-width: 520px;
+    }
+
+    h1 {
+      font-size: 22px;
+      font-weight: 500;
+      margin-bottom: 4px;
+    }
+
+    .subtitle {
+      font-size: 14px;
+      color: var(--text-muted);
+      margin-bottom: 1.5rem;
+    }
+
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 10px;
+      margin-bottom: 1.5rem;
+    }
+
+    .stat-card {
+      background: var(--bg-secondary);
+      border-radius: var(--radius);
+      padding: 14px;
+    }
+
+    .stat-label {
+      font-size: 12px;
+      color: var(--text-muted);
+      margin-bottom: 6px;
+    }
+
+    .stat-val {
+      font-size: 22px;
+      font-weight: 500;
+    }
+
+    .stat-val.red {
+      color: var(--red);
+    }
+
+    .toggle-btn {
+      width: 100%;
+      height: 44px;
+      border: none;
+      border-radius: var(--radius-lg);
+      font-size: 15px;
+      font-weight: 500;
+      cursor: pointer;
+      margin-bottom: 1.25rem;
+      transition: background 0.15s, opacity 0.15s;
+    }
+
+    .toggle-btn.idle {
+      background: var(--red);
+      color: #fff;
+    }
+
+    .toggle-btn.idle:hover {
+      opacity: 0.88;
+    }
+
+    .toggle-btn.running {
+      background: var(--bg-secondary);
+      color: var(--text);
+      border: 0.5px solid var(--border-hover);
+    }
+
+    .toggle-btn.running:hover {
+      background: var(--red-light);
+      color: var(--red);
+      border-color: var(--red);
+    }
+
+    .live-strip {
+      display: none;
+      align-items: center;
+      gap: 10px;
+      background: var(--red-light);
+      border: 0.5px solid var(--red);
+      border-radius: var(--radius-lg);
+      padding: 10px 14px;
+      margin-bottom: 1.25rem;
+    }
+
+    .live-strip.visible {
+      display: flex;
+    }
+
+    .live-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--red);
+      flex-shrink: 0;
+      animation: pulse 1s infinite;
+    }
+
+    @keyframes pulse {
+
+      0%,
+      100% {
+        opacity: 1
+      }
+
+      50% {
+        opacity: 0.3
+      }
+    }
+
+    .live-label {
+      font-size: 13px;
+      color: var(--red);
+      flex: 1;
+    }
+
+    .live-time {
+      font-size: 18px;
+      font-weight: 500;
+      color: var(--red);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .analytics-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 8px;
+    }
+
+    .section-label {
+      font-size: 11px;
+      color: var(--text-muted);
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+    }
+
+    .clear-btn {
+      font-size: 12px;
+      color: var(--text-muted);
+      background: none;
+      border: none;
+      cursor: pointer;
+      padding: 2px 4px;
+    }
+
+    .clear-btn:hover {
+      color: var(--red);
+    }
+
+    .day-group {
+      margin-bottom: 1.25rem;
+    }
+
+    .day-heading {
+      font-size: 12px;
+      color: var(--text-muted);
+      display: flex;
+      justify-content: space-between;
+      margin-bottom: 6px;
+    }
+
+    .day-total {
+      font-variant-numeric: tabular-nums;
+      font-weight: 500;
+      color: var(--text);
+    }
+
+    .sessions {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .session-card {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      background: var(--bg);
+      border: 0.5px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: 10px 14px;
+    }
+
+    .session-info {
+      flex: 1;
+      min-width: 0;
+    }
+
+    .note-input {
+      width: 100%;
+      height: 26px;
+      font-size: 13px;
+      border: none;
+      background: transparent;
+      color: var(--text);
+      padding: 0;
+      outline: none;
+      font-family: inherit;
+    }
+
+    .note-input::placeholder {
+      color: var(--text-muted);
+    }
+
+    .session-time {
+      font-size: 14px;
+      font-weight: 500;
+      min-width: 58px;
+      text-align: right;
+      font-variant-numeric: tabular-nums;
+      color: var(--text-muted);
+      flex-shrink: 0;
+    }
+
+    .del-btn {
+      background: transparent;
+      border: none;
+      color: var(--text-muted);
+      cursor: pointer;
+      font-size: 15px;
+      padding: 2px 4px;
+      opacity: 0.35;
+      flex-shrink: 0;
+      line-height: 1;
+    }
+
+    .del-btn:hover {
+      opacity: 1;
+      color: var(--red);
+    }
+
+    .empty {
+      text-align: center;
+      padding: 2rem;
+      color: var(--text-muted);
+      font-size: 14px;
+      border: 0.5px dashed var(--border);
+      border-radius: var(--radius-lg);
+    }
+  </style>
+</head>
+
+<body>
+  <div id="app">
+    <h1>Time Wasted</h1>
+    <p class="subtitle">One session at a time. Stop and reflect.</p>
+
+    <div class="stats-grid">
+      <div class="stat-card">
+        <div class="stat-label">Today's total</div>
+        <div class="stat-val red" id="stat-today">0:00:00</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">Sessions today</div>
+        <div class="stat-val" id="stat-sessions">0</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">All-time wasted</div>
+        <div class="stat-val" id="stat-alltime">0:00:00</div>
+      </div>
+    </div>
+
+    <button class="toggle-btn idle" id="toggle-btn" onclick="toggleSession()">Start wasting time</button>
+
+    <div class="live-strip" id="live-strip">
+      <div class="live-dot"></div>
+      <div class="live-label">Session running…</div>
+      <div class="live-time" id="live-time">0:00:00</div>
+    </div>
+
+    <div class="analytics-header">
+      <div class="section-label">History</div>
+      <button class="clear-btn" onclick="clearAll()">Clear all</button>
+    </div>
+    <div id="history-list">
+      <div class="empty">No sessions yet. Start one above.</div>
+    </div>
+  </div>
+
+  <script>
+    const STORE_KEY = 'wasted_sessions_v1';
+    const ACTIVE_KEY = 'wasted_active_v1';
+
+    // ── helpers ──────────────────────────────────────────────
+    function fmt(sec) {
+      const h = Math.floor(sec / 3600);
+      const m = Math.floor((sec % 3600) / 60);
+      const s = sec % 60;
+      return h + ':' + String(m).padStart(2, '0') + ':' + String(s).padStart(2, '0');
+    }
+
+    function todayKey() {
+      return new Date().toISOString().slice(0, 10);
+    }
+
+    function friendlyDate(key) {
+      if (key === todayKey()) return 'Today';
+      const d = new Date(key + 'T00:00:00');
+      return d.toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric' });
+    }
+
+    function escHtml(str) {
+      return (str || '')
+        .replace(/&/g, '&amp;')
+        .replace(/"/g, '&quot;')
+        .replace(/</g, '&lt;');
+    }
+
+    // ── storage ───────────────────────────────────────────────
+    function loadSessions() {
+      try { return JSON.parse(localStorage.getItem(STORE_KEY)) || []; } catch { return []; }
+    }
+    function saveSessions() {
+      localStorage.setItem(STORE_KEY, JSON.stringify(sessions));
+    }
+    function loadActive() {
+      try { return JSON.parse(localStorage.getItem(ACTIVE_KEY)); } catch { return null; }
+    }
+    function saveActive() {
+      active ? localStorage.setItem(ACTIVE_KEY, JSON.stringify(active))
+        : localStorage.removeItem(ACTIVE_KEY);
+    }
+
+    // ── state ─────────────────────────────────────────────────
+    let sessions = loadSessions();
+    let active = loadActive();   // { start: timestamp } | null
+    let ticker = null;
+
+    // ── session control ───────────────────────────────────────
+    function toggleSession() {
+      if (!active) {
+        active = { start: Date.now() };
+        saveActive();
+        startTicker();
+      } else {
+        commitSession();
+      }
+      renderUI();
+    }
+
+    function commitSession() {
+      if (!active) return;
+      const elapsed = Math.floor((Date.now() - active.start) / 1000);
+      if (elapsed > 0) {
+        sessions.unshift({ id: active.start, date: todayKey(), elapsed, note: '' });
+        saveSessions();
+      }
+      active = null;
+      saveActive();
+      clearInterval(ticker);
+      ticker = null;
+    }
+
+    function deleteSession(id) {
+      sessions = sessions.filter(s => s.id !== id);
+      saveSessions();
+      renderHistory();
+      updateStats();
+    }
+
+    function updateNote(id, val) {
+      const s = sessions.find(x => x.id === id);
+      if (s) { s.note = val; saveSessions(); }
+    }
+
+    function clearAll() {
+      if (!confirm('Clear all history?')) return;
+      sessions = [];
+      saveSessions();
+      renderHistory();
+      updateStats();
+    }
+
+    // ── ticker ────────────────────────────────────────────────
+    function startTicker() {
+      if (ticker) return;
+      ticker = setInterval(() => {
+        if (!active) { clearInterval(ticker); ticker = null; return; }
+        const elapsed = Math.floor((Date.now() - active.start) / 1000);
+        document.getElementById('live-time').textContent = fmt(elapsed);
+        updateStats();
+      }, 1000);
+    }
+
+    // ── stats ─────────────────────────────────────────────────
+    function updateStats() {
+      const today = todayKey();
+      const liveElapsed = active ? Math.floor((Date.now() - active.start) / 1000) : 0;
+      const todaySec = sessions.filter(s => s.date === today).reduce((a, s) => a + s.elapsed, 0) + liveElapsed;
+      const allSec = sessions.reduce((a, s) => a + s.elapsed, 0) + liveElapsed;
+      const todayCount = sessions.filter(s => s.date === today).length + (active ? 1 : 0);
+
+      document.getElementById('stat-today').textContent = fmt(todaySec);
+      document.getElementById('stat-sessions').textContent = todayCount;
+      document.getElementById('stat-alltime').textContent = fmt(allSec);
+    }
+
+    // ── render ────────────────────────────────────────────────
+    function renderUI() {
+      const btn = document.getElementById('toggle-btn');
+      const strip = document.getElementById('live-strip');
+
+      if (active) {
+        btn.textContent = 'Stop session';
+        btn.className = 'toggle-btn running';
+        strip.classList.add('visible');
+        document.getElementById('live-time').textContent = fmt(Math.floor((Date.now() - active.start) / 1000));
+      } else {
+        btn.textContent = 'Start wasting time';
+        btn.className = 'toggle-btn idle';
+        strip.classList.remove('visible');
+      }
+
+      updateStats();
+      renderHistory();
+    }
+
+    function renderHistory() {
+      const container = document.getElementById('history-list');
+
+      if (sessions.length === 0) {
+        container.innerHTML = '<div class="empty">No sessions yet. Start one above.</div>';
+        return;
+      }
+
+      // Group by date, sorted newest first
+      const groups = {};
+      sessions.forEach(s => { (groups[s.date] = groups[s.date] || []).push(s); });
+      const dates = Object.keys(groups).sort((a, b) => b.localeCompare(a));
+
+      container.innerHTML = dates.map(date => {
+        const list = groups[date];
+        const totalSec = list.reduce((a, s) => a + s.elapsed, 0);
+        const rows = list.map(s => `
+        <div class="session-card">
+          <div class="session-info">
+            <input class="note-input"
+              placeholder="what did you waste time on?"
+              value="${escHtml(s.note)}"
+              data-note-id="${s.id}" />
+          </div>
+          <div class="session-time">${fmt(s.elapsed)}</div>
+          <button class="del-btn" data-del-id="${s.id}">✕</button>
+        </div>`).join('');
+
+        return `
+        <div class="day-group">
+          <div class="day-heading">
+            <span>${friendlyDate(date)}</span>
+            <span class="day-total">${fmt(totalSec)}</span>
+          </div>
+          <div class="sessions">${rows}</div>
+        </div>`;
+      }).join('');
+
+      container.querySelectorAll('[data-note-id]').forEach(el => {
+        el.addEventListener('input', e => updateNote(Number(el.dataset.noteId), e.target.value));
+      });
+      container.querySelectorAll('[data-del-id]').forEach(el => {
+        el.addEventListener('click', () => deleteSession(Number(el.dataset.delId)));
+      });
+    }
+
+    // ── boot ──────────────────────────────────────────────────
+    if (active) startTicker();
+    renderUI();
+  </script>
+</body>
+
+</html>
